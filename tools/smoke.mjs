@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { _electron as electron } from "playwright-core";
+import { observeForeground } from "../app/desktop.mjs";
 
 const { platform, arch } = process;
 const dist = path.resolve(process.env.COMPANIONS_DIST || "dist/Companions");
@@ -22,7 +23,7 @@ const profile = mkdtempSync(path.join(os.tmpdir(), "companions-smoke-"));
 let instance;
 try {
   const args = ["--user-data-dir=" + profile, "--library"];
-  if (process.env.CI) args.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
+  if (process.env.CI && platform !== "darwin") args.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
   instance = await electron.launch({ executablePath, args, timeout: 60000 });
   instance.process().stderr.on("data", message => console.log(message.toString().slice(0, 500)));
   const overlay = await instance.firstWindow({ timeout: 45000 });
@@ -42,9 +43,21 @@ try {
   const library = instance.windows().find(page => page !== overlay) ?? await instance.waitForEvent("window");
   await library.locator('[data-id="bal-ganesh"] button').waitFor();
   assert.equal(await library.locator('[data-filter="installed"] span').textContent(), "1");
+  // Hosted displays may have no foreground owner. Still exercise the native
+  // observer, including lookup by a captured window ID and safe disconnection.
+  const observe = observeForeground({ screenToDipPoint: point => point });
+  try {
+    assert.equal(typeof observe.capture, "function", "Native window observer could not initialize");
+    const read = observe.capture();
+    const box = read();
+    if (box) assert.ok(Number.isFinite(box.x) && Number.isFinite(box.y) && box.width > 0 && box.height > 0);
+    console.log("Window geometry", box ?? "no focused window");
+  } finally {
+    observe.close?.();
+  }
   const eve = library.locator('[data-id="eve"] button');
   await eve.click();
-  await eve.filter({ hasText: /^Use$/ }).waitFor({ timeout: 60000 });
+  await eve.filter({ hasText: /^\s*Use\s*$/ }).waitFor({ timeout: 60000 });
   await eve.click();
   await overlay.locator('#view[data-model="eve"]').waitFor();
   await library.locator('[data-id="bal-ganesh"] button').click();

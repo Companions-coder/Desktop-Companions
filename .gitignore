@@ -26,3 +26,18 @@ npm-debug.log*
 !.env.example
 Thumbs.db
 .DS_Store
+
+# Bal Ganesh is the only runtime model in a starter checkout. Other models
+# are user-selected downloads or local work in progress.
+/models/**/*.glb
+!/models/bal-ganesh/bal-ganesh.glb
+/models/*/authoring/
+/models/*/actions.mp4
+/models/*/preview.png
+/models/shinchan/
+/models/snowman/
+/tools/build_friends.py
+/models/dot/
+/models/muse/
+/models/grok/
+/models/trio-studio/

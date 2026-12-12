@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { withModels } from "./optional-models.mjs";
+const test = withModels("wall-e");
 import { AnimationMixer, Box3, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { robots } from "../app/robots.mjs";

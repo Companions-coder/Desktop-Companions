@@ -1,53 +1,56 @@
+[![Desktop Companions for Windows. Muse, Dot and Grok wave hello.](docs/showcase.webp)](https://github.com/Companions-coder/Desktop-Companions/releases/download/v0.2.0/Desktop-Companions.mp4)
+
 # Desktop Companions
 
-Choose a 3D character to keep you company on your Windows desktop. Let EVE glide after your cursor, watch WALL·E patrol the taskbar, or leave Baby Groot napping beside your work. Companions runs locally without a sign-in.
+[**Download for Windows x64**](https://github.com/Companions-coder/Desktop-Companions/releases/download/v0.2.0/Desktop-Companions-Windows-x64.zip)  ·  [**Watch the 34-second showcase**](https://github.com/Companions-coder/Desktop-Companions/releases/download/v0.2.0/Desktop-Companions.mp4)  ·  [Release notes](https://github.com/Companions-coder/Desktop-Companions/releases/tag/v0.2.0)
 
-![The ten desktop models, from EVE and WALL·E to the three Spider-Man suits](docs/companions.png)
+Give a little 3D character a spot on your desktop. Let EVE follow your cursor, send WALL·E out on patrol, or leave Bal Ganesh beside your taskbar while you work.
 
-[Windows controls](docs/Windows.md) · [Models and animation previews](models/README.md) · [Optional coding plugins](docs/Plugin.md) · [Credits and rights](NOTICE.md)
+## Get started
 
-## Run the desktop app
+1. Extract the **Windows ZIP** and open `Companions-win32-x64/Companions.exe`. Keep the folder together. This portable build is unsigned.
+2. **Bal Ganesh** greets you on first launch. Click him or the tray icon and open **Companion library**.
+3. Choose **Download** on a character, queue a few, or use **Download all** for the whole collection. Select **Use** to switch.
 
-Use **64-bit Windows**, **Node.js 22.12 or later** and npm. The animated models are included. Blender is only needed to edit or rebuild them.
+Only Bal Ganesh ships with the app. You can browse the library offline. Installed companions work offline too, and the app remembers your choice. No account required.
+
+![The companion library showing Bal Ganesh installed and individual download sizes for the rest](docs/library.webp)
+
+## Make it yours
+
+| What you want | How to do it |
+| --- | --- |
+| Pick a spot | Drag your companion and release to save the position. |
+| Go for a walk | Select **Follow** to chase the cursor or **On Guard** to patrol the taskbar. Dot and EVE float. |
+| Try a signature move | Open the action menu. Try Dot’s **Beret flip**, Shinchan’s **Heart wink** or Snowman’s **One-foot cheer**. |
+| Send a greeting | Choose **Merry Christmas!** with Muse or Grok for a voiced greeting. |
+| Take a break | Choose **Sleep** and later **Wake up**, or press **Alt+Shift+Space** to hide and show the companion. |
+
+[Windows controls](docs/Windows.md) · [Models and animations](models/README.md) · [Optional coding plugins](docs/Plugin.md)
+
+## Run from source
+
+Use 64-bit Windows, Node.js 22.12 or later and npm. The [starter source ZIP](https://github.com/Companions-coder/Desktop-Companions/releases/download/v0.2.0/Desktop-Companions-Starter.zip) and this shallow clone both skip historical model files.
 
 ```powershell
-git clone https://github.com/Companions-coder/Desktop-Companions.git
+git clone --depth 1 --single-branch --branch main https://github.com/Companions-coder/Desktop-Companions.git
 cd Desktop-Companions
 npm ci
 npm start
 ```
 
-Use the checked-out project for the desktop app. The separate `companions.zip` on the landing-page branch is an older web project.
+If you extracted the source ZIP, run the last two commands in the project folder. Blender is only needed to edit models. To install optional characters in a development checkout, run `npm run model -- muse dot` with the [IDs you want](models/README.md).
 
-Click the character or the tray icon and open **Choose companion**. Drag the character anywhere to save that spot. Press **Alt+Shift+Space** to hide or bring it back. Transparent areas pass clicks through to your other windows.
-
-## Meet the cast
-
-| Companion | Try this |
-| --- | --- |
-| EVE | Switch to **Follow**, then try Life scan or Space twirl. |
-| WALL·E | Offer the plant in a boot or watch him fold up for sleep. |
-| BB-8 | Take a scouting trip or give a thumbs up. |
-| Bal Ganesh | Bow, look around or rest in a seated pose. |
-| Baby Groot | Try Caught dancing, Shy curtsy, Little hug or Tiny tantrum. [Watch his animations](models/baby-groot/actions.mp4) |
-| Small Hero | Try Shy peek, then watch him curl up on his charging case. |
-| Big Hero | Choose Fist bump or Big hug. |
-| Spider-Man Classic | Shoot a web and land in a crouch. |
-| Miles Morales | Try a side kick or a backflip. |
-| Spider-Gwen | Try a ballet spin or a split leap. |
-
-All three suits share **Web swing**, **Hang upside down** and **Sit on window**. Each spins a hammock for sleep. [Watch the swings and landings](models/spider-man/authoring/Web-swing.mp4)
-
-## Test and package
+### Test and package
 
 ```powershell
 npm test
 npm run package:win
 ```
 
-Launch `dist/Companions/Companions-win32-x64/Companions.exe`. Keep the bundle together. Quit any running copy before rebuilding it. Once built, the desktop app can run offline.
+Model-specific tests run when those files are present. The packager includes only Bal Ganesh, even with every model installed locally. Quit any running copy before rebuilding. Launch the result at `dist/Companions/Companions-win32-x64/Companions.exe`.
 
-The separate `npm run package:win:plugin` target builds the Spider-Man activity overlay. You can use the desktop app without installing any coding plugins.
+From a Git checkout on `main`, `npm run starter` builds a source ZIP and a single-snapshot Git bundle from the index in `dist/`.
 
 ## Rights and attribution
 

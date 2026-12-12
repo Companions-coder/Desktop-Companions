@@ -11,3 +11,6 @@
 *.mp4 binary
 *.png binary
 *.zip binary
+*.webp binary
+*.ico binary
+*.css text eol=lf

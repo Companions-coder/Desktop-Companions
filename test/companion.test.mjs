@@ -1,3 +1,4 @@
+import { hasModel } from "./optional-models.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -83,6 +84,7 @@ test("the desktop catalog offers only the three tiny suits and migrates earlier 
     assert.deepEqual(selectionFrom(saved, catalog.models, characters), { ...saved, model: "classic" });
   }
   for (const model of catalog.models) {
+    if (!hasModel(model.id)) continue;
     const glb = readFileSync(new URL(model.file, collection));
     const data = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
     const names = data.animations.map(item => item.name);

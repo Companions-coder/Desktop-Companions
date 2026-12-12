@@ -1,4 +1,4 @@
-import test from "node:test";
+import { withModels } from "./optional-models.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import spiders from "../models/spider-man/manifest.json" with { type: "json" };
@@ -29,7 +29,7 @@ async function rig(id) {
   };
 }
 
-test("Big Hero inclines his head and holds the waving hand close, elbow down", async () => {
+withModels("big-hero")("Big Hero inclines his head and holds the waving hand close, elbow down", async () => {
   const { play, pos, bounds } = await rig("big-hero");
   const at = play("wave");
   const tips = [];
@@ -44,7 +44,7 @@ test("Big Hero inclines his head and holds the waving hand close, elbow down", a
   assert.ok(Math.max(...tips) - Math.min(...tips) > .03);
 });
 
-test("Big Hero sleeps on his belly with both legs behind him", async () => {
+withModels("big-hero")("Big Hero sleeps on his belly with both legs behind him", async () => {
   const { play, pos, node, bounds } = await rig("big-hero");
   const at = play("sleep");
   for (const t of [0,.25,.5,.75,.999]) {
@@ -56,7 +56,7 @@ test("Big Hero sleeps on his belly with both legs behind him", async () => {
   }
 });
 
-test("Both heroes keep contact with the floor or case throughout sleep and wake", async () => {
+withModels("small-hero", "big-hero")("Both heroes keep contact with the floor or case throughout sleep and wake", async () => {
   for (const id of ["big-hero", "small-hero"]) {
     const { play, bounds, node } = await rig(id);
     for (const clip of ["sleep_enter", "sleep", "wake"]) {
@@ -75,7 +75,7 @@ test("Both heroes keep contact with the floor or case throughout sleep and wake"
   }
 });
 
-test("Small Hero settles into a charging case and puts it away again", async () => {
+withModels("small-hero")("Small Hero settles into a charging case and puts it away again", async () => {
   const { play, node, bounds } = await rig("small-hero");
   play("sleep")(.3);
   assert.ok(node("Body").scale.y < .9);
@@ -85,7 +85,7 @@ test("Small Hero settles into a charging case and puts it away again", async () 
   assert.ok(node("ChargingDock").scale.x < .01);
 });
 
-test("EVE folds into standby and BB-8 parks the dome and retracts the aerials", async () => {
+withModels("eve", "bb-8")("EVE folds into standby and BB-8 parks the dome and retracts the aerials", async () => {
   const eve = await rig("eve");
   const ball = await rig("bb-8");
   ball.play("idle")(0);
@@ -106,7 +106,7 @@ test("EVE folds into standby and BB-8 parks the dome and retracts the aerials", 
   assert.ok(ball.node("OpticLight").scale.x > .99);
 });
 
-test("Spider-Man suits recline in distinct poses on a web and return to standing", async () => {
+withModels("classic", "miles", "gwen")("Spider-Man suits recline in distinct poses on a web and return to standing", async () => {
   assert.equal(spiders.animations.sleep_enter.next, "sleep");
   assert.equal(spiders.animations.sleep.loop, true);
   assert.equal(spiders.animations.wake.loop, false);
@@ -134,7 +134,7 @@ test("Spider-Man suits recline in distinct poses on a web and return to standing
   assert.equal(positions.size, spiders.models.length);
 });
 
-test("Tiny suits advance their feet, bend the glove joints and wave beside the mask", async () => {
+withModels("classic", "miles", "gwen")("Tiny suits advance their feet, bend the glove joints and wave beside the mask", async () => {
   for (const { id } of spiders.models) {
     const { play, pos } = await rig(id);
     const stride = play("walking");
@@ -174,7 +174,7 @@ test("Tiny suits advance their feet, bend the glove joints and wave beside the m
   }
 });
 
-test("Spider suits lower onto the ledge and push up without snapping", async () => {
+withModels("classic", "miles", "gwen")("Spider suits lower onto the ledge and push up without snapping", async () => {
   for (const {id} of spiders.models) {
     const {play,pos} = await rig(id);
     const joints = () => ["Head","HandL","HandR","FootL","FootR","Pelvis"].map(pos);

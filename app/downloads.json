@@ -1,0 +1,75 @@
+{
+  "release": "v0.2.0",
+  "models": {
+    "baby-groot": {
+      "file": "models/baby-groot/baby-groot.glb",
+      "bytes": 13098456,
+      "sha256": "c1cdea8bf578989029bc02b132abc954a59bb909670fe59afcbc4b130aa5cf95"
+    },
+    "bb-8": {
+      "file": "models/bb-8/bb-8.glb",
+      "bytes": 1294064,
+      "sha256": "9848c32e2b3a1efa66c69870645a94128a82c358b00c8996414d34a62692f3e7"
+    },
+    "big-hero": {
+      "file": "models/big-hero/big-hero.glb",
+      "bytes": 1973480,
+      "sha256": "1c2d0cd34fcce40bde74d272f51c13c6dc09a221afb7a012944b0f64ebb3ba94"
+    },
+    "classic": {
+      "file": "models/spider-man/classic.glb",
+      "bytes": 6299932,
+      "sha256": "28131bd339f60aa7fad60e9f679eb346b94e89157990009e31c19a7d933e022d"
+    },
+    "dot": {
+      "file": "models/dot/dot.glb",
+      "bytes": 5297340,
+      "sha256": "51da44afce97aa2f70054e7b09d7510f7f1471a1f38f1eea636f1649a88dc257"
+    },
+    "eve": {
+      "file": "models/eve/eve.glb",
+      "bytes": 919296,
+      "sha256": "b5574d7d658cac6f548ee37af8d5fea505b375ce9ae7ab1a34a5df252e896d4b"
+    },
+    "grok": {
+      "file": "models/grok/grok.glb",
+      "bytes": 2439224,
+      "sha256": "d8e5e028fe5ec60306df9261503938ec219a8c7bd19c3d60d19610d931bbb736"
+    },
+    "gwen": {
+      "file": "models/spider-man/gwen.glb",
+      "bytes": 5311728,
+      "sha256": "887314bb772f62e124edbfd2a082e9e0d404f60b67e5ff60a555800ab78e1c39"
+    },
+    "miles": {
+      "file": "models/spider-man/miles.glb",
+      "bytes": 6048224,
+      "sha256": "fa136f999d645bcf57cb3117c6e41788c5fa4d1dc7b44a340f19e7ff3f2fc6e8"
+    },
+    "muse": {
+      "file": "models/muse/muse.glb",
+      "bytes": 9826560,
+      "sha256": "8fb2ddd02e0832d74fedb16b9bb20a9c0dd113da429e0b349239c802e200108e"
+    },
+    "shinchan": {
+      "file": "models/shinchan/shinchan.glb",
+      "bytes": 2185040,
+      "sha256": "baa2108e7969212d94d119a8355f3d2bf6640ccd858d145d71296d4ae42f7a63"
+    },
+    "small-hero": {
+      "file": "models/small-hero/small-hero.glb",
+      "bytes": 1748156,
+      "sha256": "12ac8f2a205e1507073ea205ef03f1a1b89fd3d2e68d5c0db2e79d29850264df"
+    },
+    "snowman": {
+      "file": "models/snowman/snowman.glb",
+      "bytes": 1333964,
+      "sha256": "0cfaf62a2bef0bc5a2efac7f06ab76baa48d1e919e6b3e3ff26d9ff64580f751"
+    },
+    "wall-e": {
+      "file": "models/wall-e/wall-e.glb",
+      "bytes": 4953024,
+      "sha256": "03699a0e3ebb502e33e414510864122f207ced1f2535678102373bcb101bc071"
+    }
+  }
+}

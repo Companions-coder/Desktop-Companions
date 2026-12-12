@@ -1,3 +1,4 @@
+import { withModels } from "./optional-models.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -12,7 +13,7 @@ test("EVE preserves the selected Spider-Man variant and falls back when its asse
   assert.equal(selectionFrom(saved, models, new Set()).model, "gwen");
 });
 
-test("EVE's GLB contains every desktop clip and retains the head and arm transforms in its rest pose", () => {
+withModels("eve")("EVE's GLB contains every desktop clip and retains the head and arm transforms in its rest pose", () => {
   const glb = readFileSync(new URL(`../models/eve/${eve.file}`, import.meta.url));
   const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)));
   const node = name => gltf.nodes.find(item => item.name === name);

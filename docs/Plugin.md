@@ -1,10 +1,10 @@
 # Optional Spider-Man activity overlay
 
-This separate Windows build displays coding activity through the three Spider-Man suits. For the standalone desktop companion with the full cast, use `npm run package:win` instead.
+This separate Windows build displays coding activity through the three Spider-Man suits. For the standalone desktop companion with optional model downloads, use `npm run package:win` instead.
 
 ## Build and connect
 
-From the repository root, run `npm ci` and `npm run package:win:plugin`. The result is `dist/Spider-Companion-Plugin`. Keep that folder together, including the notices.
+From the repository root, run `npm ci`, then `npm run model -- classic miles gwen` and `npm run package:win:plugin`. This separate plugin uses all three suits. The result is `dist/Spider-Companion-Plugin`. Keep that folder together, including the notices.
 
 From the working project you want to connect, run the following command with the actual path to your bundle.
 

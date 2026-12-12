@@ -143,8 +143,35 @@ function dispose(root) {
   });
 }
 
+// Muse and Grok carry their own short greeting. Only a menu action
+// can start it. Follow clip time so standing up first doesn't desync speech.
+let voiceContext, voiceSource, greeting;
+
+function stopGreeting() {
+  greeting = null;
+  voiceSource?.stop();
+  voiceSource = null;
+}
+
+function prepareGreeting() {
+  const data = model.getObjectByName("Card")?.userData.greetingMp3;
+  if (typeof data !== "string" || data.length > 65536) return;
+  try {
+    voiceContext ??= new AudioContext();
+    const bytes = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+    const pending = {};
+    greeting = pending;
+    voiceContext.decodeAudioData(bytes.buffer).then(buffer => {
+      pending.buffer = buffer;
+    }).catch(() => {}); // The animated card works without audio.
+  } catch {
+    stopGreeting();
+  }
+}
+
 function destroyModel() {
   if (!model) return;
+  stopGreeting();
   mixer.stopAllAction();
   mixer.uncacheRoot(model);
   mixer = null;
@@ -176,6 +203,8 @@ function play(phase, duration, restart = false, arrived = false) {
   if (treads && phase === "sleep_enter" && previous?.getClip().name !== phase) treads.setTime(0);
   const next = mixer.clipAction(clip);
   if (previous === next && !restart) return;
+  stopGreeting();
+  if (clip.name === "christmas" && desired?.desktop && desired.actionId != null) prepareGreeting();
   const loop = animationSettings[phase]?.loop ?? true;
   next.reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
   next.clampWhenFinished = !loop;
@@ -244,7 +273,7 @@ async function loadModel(id, category = "spider-man") {
     }
     destroyModel();
     model = asset.scene;
-    const portrait = category === "bal-ganesh" || category === "baby-groot";
+    const portrait = catalog.portrait || category === "bal-ganesh" || category === "baby-groot";
     if (portrait || category === "wall-e") {
       looking = model.getObjectByName("Head");
       animatedHead.copy(looking.quaternion);
@@ -342,19 +371,22 @@ window.actor.onState(state => {
       const character = characters.has(state.category);
       const ganesh = state.category === "bal-ganesh";
       const groot = state.category === "baby-groot";
-      const portrait = ganesh || groot;
+      const friend = characters.get(state.category)?.portrait;
+      const snow = ["snowman", "dot", "grok"].includes(state.category);
+      const portrait = ganesh || groot || friend;
       const compactor = state.category === "wall-e";
       Object.assign(framing, ganesh ? ganeshView : compactor ? walleView
         : state.category === "eve" ? eveView : character ? characterView : desktopView);
       // Reserve space above the crown when the window straddles a ledge.
       if (!character) framing.zoom = .952;
-      if (groot) framing.zoom = .965;
-      fillLight.groundColor.set(portrait ? "#c78c6b" : character ? "#667889" : "#5e3d45");
+      if (groot || friend) framing.zoom = .965;
+      if (state.category === "grok") framing.zoom = .926;
+      fillLight.groundColor.set(snow ? "#92b2d2" : portrait ? "#c78c6b" : character ? "#667889" : "#5e3d45");
       keyLight.color.set(portrait ? "#fff4e8" : character ? "#f1f7ff" : "#fff1e6");
-      rimLight.color.set(portrait ? "#ffe6b7" : "#6b93ff");
+      rimLight.color.set(snow ? "#badfff" : portrait ? "#ffe6b7" : "#6b93ff");
       scene.environment = portrait || compactor || !character ? (studio ??= studioMap()) : null;
       scene.environmentIntensity = !character ? .31 : compactor ? .38 : .58;
-      fillLight.intensity = !character ? 1.95 : groot ? 1.25 : ganesh ? .90 : 2.45;
+      fillLight.intensity = !character ? 1.95 : groot || friend ? 1.25 : ganesh ? .90 : 2.45;
       keyLight.intensity = !character ? 2.88 : portrait ? 2.84 : 2.4;
       rimLight.intensity = !character ? 3.16 : portrait ? 3.35 : 2.2;
       keyLight.position.set(portrait ? -4.7 : -3, portrait ? 5.25 : 4, 5);
@@ -365,7 +397,7 @@ window.actor.onState(state => {
       if (renderer) {
         renderer.shadowMap.enabled = portrait || !character;
         renderer.shadowMap.type = THREE.PCFShadowMap;
-        renderer.toneMappingExposure = ganesh ? .97 : 1.05;
+        renderer.toneMappingExposure = snow ? .88 : ganesh || friend ? .97 : 1.05;
         renderer.setPixelRatio(portrait || compactor || !character ? Math.min(2.5, devicePixelRatio * 1.8) : Math.min(devicePixelRatio, 1.8));
       }
       pointCamera();
@@ -634,6 +666,13 @@ function frame(time) {
     current.setEffectiveTimeScale(0);
   }
   mixer?.update(delta);
+  if (greeting?.buffer && current.time >= 1.15) {
+    voiceSource = voiceContext.createBufferSource();
+    voiceSource.buffer = greeting.buffer;
+    voiceSource.connect(voiceContext.destination);
+    voiceSource.start(0, current.time - 1.15);
+    greeting = null;
+  }
   if (desired?.desktop) {
     {
       const acrobatic = desired.category === "spider-man" && ["trick", "signature"].includes(desired.phase);
@@ -671,7 +710,7 @@ function frame(time) {
   alignWithWindow(delta);
   if (looking) stage.updateMatrixWorld(true);
   const onFloor = animationSettings?.[current?.getClip().name]?.floor;
-  contactPatches(looking && !treads && !onFloor ? model : null, stage.position.y);
+  contactPatches(looking && !treads && !onFloor && desired?.category !== "dot" ? model : null, stage.position.y);
   drawWeb();
   if (desired?.desktop) {
     const cast = desired.flight || desired.phase === "signature" || desired.phase === "sleep_enter";

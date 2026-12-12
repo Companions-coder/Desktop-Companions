@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Companion library</title>
+  <link rel="stylesheet" href="library.css">
+  <script defer src="library.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+    <symbol id="use" viewBox="0 0 24 24"><path d="M14 12a2 2 0 0 0-2-2L8 9l4-1a2 2 0 0 0 2-2l1-4 1 4a2 2 0 0 0 2 2l4 1-4 1a2 2 0 0 0-2 2l-1 4zM6 14v6m-3-3h6"/></symbol>
+    <symbol id="retry" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10A9 9 0 1 1 5 18"/></symbol>
+  </svg>
+  <header>
+    <div class="heading">
+      <img src="../branding/icon.png" width="44" height="44" alt="">
+      <h1>Companion library</h1>
+    </div>
+    <button id="all" disabled>
+      <svg aria-hidden="true"><use href="#arrow"/></svg>
+      <span>Download all</span>
+    </button>
+    <div class="filters" role="group" aria-label="Show companions">
+      <button data-filter="all" aria-pressed="true">All <span></span></button>
+      <button data-filter="installed" aria-pressed="false">Installed <span></span></button>
+      <button data-filter="available" aria-pressed="false">Available <span></span></button>
+    </div>
+    <section id="transfer" hidden>
+      <div><strong></strong><progress max="100" aria-label="Current download"></progress></div>
+      <button>Cancel</button>
+    </section>
+  </header>
+  <main>
+    <ul aria-label="Companions"></ul>
+    <p id="empty" hidden>All companions are installed.</p>
+  </main>
+  <p id="errors" role="alert" hidden></p>
+  <div class="visually-hidden" role="status" id="status"></div>
+  <template>
+    <li>
+      <div class="stage"><img alt="" draggable="false"></div>
+      <h2></h2>
+      <button><svg aria-hidden="true"><use/></svg><span></span></button>
+    </li>
+  </template>
+</body>
+</html>

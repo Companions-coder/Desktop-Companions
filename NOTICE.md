@@ -13,6 +13,10 @@ These credits identify the works that inspired the models. They do not grant per
 | BB-8 | Lucasfilm’s [Star Wars](https://www.starwars.com/databank/bb-8) |
 | Baby Groot | Marvel’s Groot, including Marvel Studios’ [I Am Groot](https://press.disneyplus.com/media-kits/i-am-groot) |
 | Spider-Man Classic, Miles Morales and Spider-Gwen | Marvel characters. The [Spider-Verse films](https://www.sonypictures.com/movies/spidermanacrossthespiderverse) from Sony Pictures Animation are among the visual influences. |
+| Muse and Dot | Models based on the mascot reference sheets supplied to the project. Rights remain with their creators. |
+| Grok | A fan interpretation of the supplied Grok mascot reference. Grok is associated with xAI. |
+| Shinchan | Shinnosuke Nohara from Yoshito Usui’s *Crayon Shin-chan* |
+| Snowman | Olaf from Walt Disney Animation Studios’ *Frozen* |
 | Bal Ganesh | A devotional depiction of Ganesha in Hindu tradition. The project claims no ownership of the deity, traditions or sacred symbols. Rights in particular sculptures, designs, illustrations and photographs stay with their respective creators or owners. |
 
 The contributors built these desktop models and motions using visual references. Rights in the underlying characters and reference artwork remain separate from rights in the project’s own work. The [project notice](LICENSE) covers the original contributions. It does not authorize extracting character assets for other projects, selling merchandise, distributing copies or using anyone’s trademarks.

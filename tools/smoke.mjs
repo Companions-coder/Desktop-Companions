@@ -1,6 +1,6 @@
 // Exercise the packaged app with a fresh profile. No user preferences or caches are shared.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { _electron as electron } from "playwright-core";
@@ -24,6 +24,10 @@ let instance;
 try {
   const args = ["--user-data-dir=" + profile, "--library"];
   if (process.env.CI && platform !== "darwin") args.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
+  // Intel Mac runners expose OpenGL without a Metal device.
+  if (process.env.CI && platform === "darwin" && arch === "x64") {
+    args.push("--use-gl=angle", "--use-angle=gl", "--ignore-gpu-blocklist");
+  }
   instance = await electron.launch({ executablePath, args, timeout: 60000 });
   instance.process().stderr.on("data", message => console.log(message.toString().slice(0, 500)));
   const overlay = await instance.firstWindow({ timeout: 45000 });
@@ -36,7 +40,7 @@ try {
     return { profile: app.getPath("userData"), visible: window.isVisible(), top: window.isAlwaysOnTop(),
       size: window.getSize(), cursor: screen.getCursorScreenPoint() };
   });
-  assert.equal(path.resolve(started.profile), profile);
+  assert.equal(realpathSync(started.profile), realpathSync(profile));
   assert.ok(started.visible && started.top && started.size.every(n => n > 0));
   assert.ok(Number.isFinite(started.cursor.x));
   console.log("Overlay ready", platform, arch, started.size);

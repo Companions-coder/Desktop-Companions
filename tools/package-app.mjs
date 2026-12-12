@@ -14,6 +14,12 @@ const cacheFolder = cacheRoot && existsSync(cacheRoot)
   : null;
 const electronZipDir = cacheFolder ? path.join(cacheRoot, cacheFolder.name) : undefined;
 const plugin = process.argv.includes("--plugin");
+if (plugin) {
+  const suits = ["classic", "miles", "gwen"];
+  if (suits.some(id => !existsSync(path.join(dir, "models", "spider-man", id + ".glb")))) {
+    throw new Error("The separate coding plugin needs its suits. Run npm run model -- classic miles gwen first.");
+  }
+}
 const destination = plugin
   ? process.env.SPIDER_COMPANION_DIST || path.join(dir, "dist", "Spider-Companion-Plugin")
   : path.join(dir, "dist", "Companions");
@@ -22,6 +28,7 @@ const [runtime] = await packager({
   dir,
   name: rendererName,
   executableName: rendererName,
+  icon: plugin ? undefined : path.join(dir, "app", "branding", "icon.ico"),
   platform: "win32",
   arch: "x64",
   out: destination,
@@ -35,7 +42,8 @@ const [runtime] = await packager({
     /^\/(?!(?:app|build|models|node_modules|tools|hooks)(?:\/|$)|(?:package\.json|LICENSE|NOTICE\.md)$)/,
     /^\/build\/(?!overlay\.js$)/,
     plugin ? /^\/tools\/(?!attach\.mjs$)/ : /^\/(?:tools|hooks)(?:\/|$)/,
-    plugin ? /^\/models\/(?!spider-man(?:\/|$))/ : /^\/models\/ganesha(?:\/|$)/,
+    plugin ? /^\/models\/(?!spider-man(?:\/|$))/
+      : /^\/models\/(?!(?:bal-ganesh|spider-man|eve)$|bal-ganesh\/bal-ganesh\.glb$|(?:spider-man|eve)\/manifest\.json$)/,
     /^\/models\/README\.md$/, /\/authoring(?:\/|$)/, /\/(?:actions\.mp4|preview\.png)$/,
     /\/(?:\.env(?:\..*)?|[^/]+\.(?:log|tmp|zip))$/,
   ],

@@ -1,19 +1,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { withModels, hasModel } from "./optional-models.mjs";
 import { AnimationMixer, Box3, LoopOnce, Quaternion, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { characters } from "../app/characters.mjs";
 
 const entry = characters.get("baby-groot");
-const bytes = readFileSync(new URL("../models/baby-groot/" + entry.file, import.meta.url));
+const test = withModels("baby-groot");
+const bytes = hasModel("baby-groot") && readFileSync(new URL("../models/baby-groot/" + entry.file, import.meta.url));
 // The Node test environment has no image decoder. Exercise the GLB's geometry,
 // clip bindings and interpolation directly, leaving image decoding to Electron.
 const loader = new GLTFLoader().register(() => ({ name: "geometry", loadTexture: async () => null }));
-const { scene, animations } = await loader.parseAsync(
+const { scene, animations } = bytes && await loader.parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), "");
 const node = name => scene.getObjectByName(name);
-const mixer = new AnimationMixer(scene);
+const mixer = scene && new AnimationMixer(scene);
 
 function play(name) {
   mixer.stopAllAction();

@@ -6,9 +6,13 @@ import { approach, desktopLimits, dragTarget, followTarget, movementPhase, overl
   postureClip, selectionFrom, sizeOptions, steer, taskbarArea } from "./companion-motion.mjs";
 import { foregroundDisplay, observeForeground, observeTaskbars } from "./desktop.mjs";
 import { sampleFlight, seatOnBar, seatOnWindow, webCorner, webFlight } from "./spider-desktop.mjs";
+import { downloadSize, installedModel, installModel } from "./model-library.mjs";
+import { createDownloads } from "./library/downloads.mjs";
+import { createLibraryWindow } from "./library/window.mjs";
 import { characters } from "./characters.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const appIcon = path.join(root, "app", "branding", "icon.png");
 const modelRoot = path.join(root, "models", "spider-man");
 const manifest = JSON.parse(readFileSync(path.join(modelRoot, "manifest.json"), "utf8"));
 const origin = "spider://companion";
@@ -16,16 +20,38 @@ const files = new Map([
   ["/overlay.html", path.join(root, "app", "renderer", "overlay.html")],
   ["/build/overlay.js", path.join(root, "build", "overlay.js")],
   ["/manifest.json", path.join(modelRoot, "manifest.json")],
-  ...manifest.models.map(model => [`/models/${model.file}`, path.join(modelRoot, model.file)]),
 ]);
+const installed = new Set();
+const names = new Map([
+  ["bal-ganesh", characters.get("bal-ganesh").name],
+  ...Array.from(characters, ([id, entry]) => [id, entry.name]),
+  ...manifest.models.map(({ id, name }) => [id, name]),
+]);
+let library;
+let downloads;
+let useAfterDownload;
 
-const availableCharacters = new Set();
-for (const [id, character] of characters) {
-  const file = path.join(root, "models", id, character.file);
-  if (!existsSync(file)) continue;
-  availableCharacters.add(id);
-  files.set(`/${id}/${character.file}`, file);
+function register(id, file) {
+  const character = characters.get(id);
+  const url = character ? `/${id}/${character.file}` : `/models/${manifest.models.find(m => m.id === id).file}`;
+  files.set(url, file);
+  installed.add(id);
 }
+
+// Development checkouts may already contain optional models.
+function scanLibrary() {
+  const cache = app.getPath("userData");
+  const find = (id, folder, name) => {
+    const bundled = path.join(root, "models", folder, name);
+    if (existsSync(bundled)) return register(id, bundled);
+    const file = installedModel(id, cache) ?? installedModel(id, cache, { legacy: true });
+    if (file) register(id, file);
+  };
+  for (const [id, entry] of characters) find(id, id, entry.file);
+  for (const entry of manifest.models) find(entry.id, "spider-man", entry.file);
+  if (!installed.has("bal-ganesh")) throw new Error("Bal Ganesh is missing from this installation.");
+}
+
 const shortcut = "Alt+Shift+Space";
 let size;
 let preferences;
@@ -84,9 +110,11 @@ function loadPreferences() {
   let saved;
   settingsPath = path.join(app.getPath("userData"), "desktop-preferences.json");
   try { saved = JSON.parse(readFileSync(settingsPath, "utf8")); } catch {}
-  preferences = selectionFrom(saved, manifest.models, availableCharacters);
+  const suits = manifest.models.filter(m => installed.has(m.id));
+  const available = new Set([...characters.keys()].filter(id => installed.has(id)));
+  preferences = selectionFrom(saved, suits, available);
   preferences.size = sizeOptions.includes(saved?.size) ? saved.size : 100;
-  if ((saved?.category !== preferences.category && availableCharacters.has(preferences.category)) ||
+  if ((saved?.category !== preferences.category && installed.has(preferences.category)) ||
       (saved?.model && saved.model !== preferences.model)) {
     savePreferences({});
   }
@@ -397,12 +425,72 @@ function toggle() {
   }
 }
 
+function activeModel() {
+  return preferences.category === "spider-man" ? preferences.model : preferences.category;
+}
+
+function useModel(id) {
+  if (!installed.has(id)) return;
+  useAfterDownload = undefined;
+  if (id !== activeModel() || !preferences.visible) {
+    select(characters.has(id) ? { category: id } : { category: "spider-man", model: id });
+  }
+  library.publish();
+}
+
+function setupLibrary() {
+  downloads = createDownloads({
+    installed, register,
+    install: (id, options) => installModel(id, app.getPath("userData"), options),
+    changed() {
+      if (tray.isDestroyed()) return;
+      const { pending, failed } = downloads.state();
+      const progress = pending && names.get(pending.ids[0]) + " · " + pending.percent + "%";
+      tray.setToolTip(pending ? "Downloading " + progress : "Companions");
+      // A tray shortcut means download and switch. Library installs are
+      // independent of selection, even when several are queued together.
+      if (useAfterDownload && !pending?.ids.includes(useAfterDownload)) {
+        const id = useAfterDownload;
+        useAfterDownload = undefined;
+        if (installed.has(id)) useModel(id);
+        else if (failed.includes(id)) library.open();
+      }
+      library.publish();
+    },
+  });
+  const items = Array.from(names).filter(([id]) => installed.has(id) || downloadSize(id))
+    .map(([id, name]) => ({
+      id, name: id === "classic" ? "Spider-Man" : name, bytes: downloadSize(id),
+      portrait: `portraits/${id}.webp`,
+    }));
+  library = createLibraryWindow({
+    icon: appIcon, items, downloads, use: useModel,
+    state: () => ({ installed: [...installed], active: activeModel(), ...downloads.state() }),
+  });
+}
+
+function modelChoice(id, name) {
+  const local = installed.has(id);
+  return {
+    label: local ? name : `Download ${name} · ${(downloadSize(id) / 1e6).toFixed(1)} MB`,
+    type: "checkbox", checked: id === activeModel(),
+    enabled: local || (!downloads.state().pending && Boolean(downloadSize(id))),
+    click: () => {
+      if (installed.has(id)) return useModel(id);
+      if (downloads.state().pending) return;
+      useAfterDownload = id;
+      void downloads.download(id);
+    },
+  };
+}
+
 function showMenu() {
   if (menuOpen) return;
   const character = characters.get(preferences.category);
   const choice = (label, mode) => ({
     label, type: "radio", checked: preferences.mode === mode, click: () => select({ mode }),
   });
+  const { pending } = downloads.state();
   const template = [
     choice("Follow", "follow"),
     choice("Sit", "sit"),
@@ -442,21 +530,16 @@ function showMenu() {
       label: percent === 100 ? "100% (default)" : percent + "%",
       type: "radio", checked: percent === preferences.size, click: () => changeSize(percent),
     })) },
+    { label: "Companion library…", click: library.open },
     { label: "Choose companion", submenu: [
-      ...Array.from(characters, ([category, entry]) => ({
-        label: entry.name, enabled: availableCharacters.has(category), type: "checkbox",
-        checked: preferences.category === category,
-        click: () => { if (preferences.category !== category) select({ category }); },
-      })),
-      { label: "Spider-Man", submenu: manifest.models.map(model => ({
-        label: model.name, type: "radio",
-        checked: preferences.category === "spider-man" && preferences.model === model.id,
-        click: () => {
-          if (preferences.category !== "spider-man" || preferences.model !== model.id) {
-            select({ category: "spider-man", model: model.id });
-          }
-        },
-      })) },
+      ...(pending ? [{
+        label: `Cancel download · ${names.get(pending.ids[0])} (${pending.percent}%)`,
+        click: downloads.cancel,
+      }, { type: "separator" }] : []),
+      modelChoice("bal-ganesh", characters.get("bal-ganesh").name),
+      ...Array.from(characters).filter(([id]) => id !== "bal-ganesh" && (installed.has(id) || downloadSize(id)))
+        .map(([id, entry]) => modelChoice(id, entry.name)),
+      { label: "Spider-Man", submenu: manifest.models.map(m => modelChoice(m.id, m.name)) },
     ] },
     { label: preferences.visible ? "Hide companion" : "Show companion", click: toggle,
       accelerator: globalShortcut.isRegistered(shortcut) ? shortcut : undefined },
@@ -468,6 +551,7 @@ function showMenu() {
 }
 
 async function start() {
+  scanLibrary();
   loadPreferences();
   protocol.handle("spider", request => {
     const url = new URL(request.url);
@@ -480,7 +564,7 @@ async function start() {
   win = new BrowserWindow({
     ...size, show: false, frame: false, transparent: true, skipTaskbar: true,
     alwaysOnTop: true, focusable: false, resizable: false, movable: false, hasShadow: false,
-    backgroundColor: "#00000000", title: "Companions",
+    backgroundColor: "#00000000", title: "Companions", icon: appIcon,
     webPreferences: {
       preload: path.join(root, "app", "preload.cjs"), sandbox: true, contextIsolation: true, nodeIntegration: false,
     },
@@ -551,9 +635,10 @@ async function start() {
       tick();
     }
   });
-  tray = new Tray(nativeImage.createFromPath(path.join(modelRoot, "tray.png"))
+  tray = new Tray(nativeImage.createFromPath(appIcon)
       .resize({ width: 24, height: 24 }));
   tray.setToolTip("Companions");
+  setupLibrary();
   tray.on("click", showMenu);
   tray.on("right-click", showMenu);
   if (!globalShortcut.register(shortcut, toggle)) {
@@ -574,6 +659,6 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => { if (ready && !preferences.visible) toggle(); });
   app.on("window-all-closed", () => {});
-  app.on("before-quit", () => { clearInterval(timer); globalShortcut.unregisterAll(); });
+  app.on("before-quit", () => { downloads?.cancel(); clearInterval(timer); globalShortcut.unregisterAll(); });
   void app.whenReady().then(start).catch(error => { console.error(error); app.quit(); });
 }

@@ -1,3 +1,4 @@
+import { hasModel, withModels } from "./optional-models.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -25,8 +26,14 @@ test("sizes stop at 100% and old oversize preferences use the default", () => {
   assert.deepEqual(overlaySize(200), overlaySize(100));
 });
 
-test("EVE glides and each robot offers its own gestures", () => {
+test("floating companions glide and the two new bipeds walk", () => {
   assert.equal(movementPhase("eve", 86, false), "glide");
+  assert.equal(movementPhase("dot", 86, false), "glide");
+  assert.equal(movementPhase("dot", 0, true), "sitting");
+  for (const id of ["muse", "grok"]) assert.equal(movementPhase(id, 50, false), "walking");
+});
+
+test("each robot offers its own gestures", () => {
   assert.equal(robots.get("eve").animations.glide.loop, true);
   assert.equal(robots.get("eve").animations.walking, undefined);
   for (const [id, robot] of robots) {
@@ -36,7 +43,7 @@ test("EVE glides and each robot offers its own gestures", () => {
   }
 });
 
-test("BB-8's signal clears the shell and retracts after the thumbs up", async () => {
+withModels("bb-8")("BB-8's signal clears the shell and retracts after the thumbs up", async () => {
   const file = readFileSync(new URL("../models/bb-8/bb-8.glb", import.meta.url));
   const { scene, animations } = await new GLTFLoader().parseAsync(
     file.buffer.slice(file.byteOffset, file.byteOffset + file.length), "");
@@ -63,7 +70,7 @@ test("BB-8's signal clears the shell and retracts after the thumbs up", async ()
 });
 
 for (const id of ["small-hero", "big-hero"]) {
-  test(id + " swings each lifted foot forward and keeps raised hands inside the overlay", async () => {
+  withModels(id)(id + " swings each lifted foot forward and keeps raised hands inside the overlay", async () => {
     const file = readFileSync(new URL(`../models/${id}/${id}.glb`, import.meta.url));
     const { scene, animations } = await new GLTFLoader().parseAsync(
       file.buffer.slice(file.byteOffset, file.byteOffset + file.length), "");
@@ -127,6 +134,7 @@ test("all robot menu entries resolve to local animations and restore the user's 
     const variants = [{ id: "classic" }, { id: "gwen" }];
     assert.deepEqual(selectionFrom(saved, variants, robots), saved);
     assert.equal(selectionFrom(saved, variants, new Set()).category, "spider-man");
+    if (!hasModel(category)) continue;
     const file = readFileSync(new URL(`../models/${category}/${robot.file}`, import.meta.url));
     const data = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)));
     assert.deepEqual(data.animations.map(clip => clip.name).sort(), Object.keys(robot.animations).sort());

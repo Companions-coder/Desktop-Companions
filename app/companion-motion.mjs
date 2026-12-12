@@ -2,7 +2,7 @@ export const modes = ["follow", "sit", "guard", "stay"];
 export const sizeOptions = [60, 80, 100];
 
 export function movementPhase(category, speed, seated) {
-  if (speed) return category === "eve" ? "glide" : "walking";
+  if (speed) return category === "eve" || category === "dot" ? "glide" : "walking";
   return seated ? "sitting" : "idle";
 }
 
@@ -37,9 +37,11 @@ export function resizePosition(position, before, after) {
 
 export function selectionFrom(saved, models, available) {
   const category = saved?.category === "lord-ganesha" ? "bal-ganesh" : saved?.category;
+  const fallback = available.has("bal-ganesh") ? "bal-ganesh" : "spider-man";
+  const canRestore = category === "spider-man" ? models.length > 0 : available.has(category);
   return {
-    category: available.has(category) ? category : "spider-man",
-    model: models.some(model => model.id === saved?.model) ? saved.model : models[0].id,
+    category: canRestore ? category : fallback,
+    model: models.some(model => model.id === saved?.model) ? saved.model : models[0]?.id ?? "classic",
     mode: modes.includes(saved?.mode) ? saved.mode : "follow",
     visible: saved?.visible !== false,
     ...(saved?.mode === "stay" && Number.isFinite(saved.spot?.x) && Number.isFinite(saved.spot?.y)

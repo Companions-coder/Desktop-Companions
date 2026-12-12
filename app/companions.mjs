@@ -1,3 +1,4 @@
+import { bindTray, prepareDesktop, prepareOverlay } from "./platform.mjs";
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, screen, Tray } from "electron";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +12,7 @@ import { createDownloads } from "./library/downloads.mjs";
 import { createLibraryWindow } from "./library/window.mjs";
 import { characters } from "./characters.mjs";
 
+prepareDesktop(app);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const appIcon = path.join(root, "app", "branding", "icon.png");
 const modelRoot = path.join(root, "models", "spider-man");
@@ -560,17 +562,17 @@ async function start() {
       : new Response("Unavailable", { status: 404 });
   });
   readTaskbars = observeTaskbars(screen);
-  foreground = observeForeground();
+  foreground = observeForeground(screen);
   win = new BrowserWindow({
     ...size, show: false, frame: false, transparent: true, skipTaskbar: true,
+    ...(process.platform === "darwin" ? { type: "panel" } : {}),
     alwaysOnTop: true, focusable: false, resizable: false, movable: false, hasShadow: false,
     backgroundColor: "#00000000", title: "Companions", icon: appIcon,
     webPreferences: {
       preload: path.join(root, "app", "preload.cjs"), sandbox: true, contextIsolation: true, nodeIntegration: false,
     },
   });
-  win.setAlwaysOnTop(true, "screen-saver");
-  win.setIgnoreMouseEvents(true);
+  prepareOverlay(win);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", event => event.preventDefault());
   win.webContents.on("render-process-gone", () => {
@@ -636,11 +638,15 @@ async function start() {
     }
   });
   tray = new Tray(nativeImage.createFromPath(appIcon)
-      .resize({ width: 24, height: 24 }));
+      .resize({ width: process.platform === "darwin" ? 18 : 24 }));
   tray.setToolTip("Companions");
   setupLibrary();
-  tray.on("click", showMenu);
-  tray.on("right-click", showMenu);
+  bindTray(tray, Menu, showMenu, [
+    { label: "Companion library…", click: library.open },
+    { label: "Companion controls…", click: showMenu },
+    { label: "Show / hide companion", click: toggle },
+    { label: "Quit Companions", click: () => app.quit() },
+  ]);
   if (!globalShortcut.register(shortcut, toggle)) {
     console.warn("Visibility shortcut unavailable. Use the Companions tray menu.");
   }
@@ -653,12 +659,22 @@ async function start() {
   timer = setInterval(tick, 24);
   tick();
   if (preferences.visible) win.showInactive();
+  if (process.argv.includes("--library")) library.open();
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on("second-instance", () => { if (ready && !preferences.visible) toggle(); });
+  function reopen() {
+    if (!ready) return;
+    if (!preferences.visible) toggle();
+    else library.open();
+  }
+  app.on("second-instance", (_event, argv) => {
+    if (ready && argv.includes("--library")) library.open();
+    else reopen();
+  });
+  app.on("activate", reopen);
   app.on("window-all-closed", () => {});
-  app.on("before-quit", () => { downloads?.cancel(); clearInterval(timer); globalShortcut.unregisterAll(); });
+  app.on("before-quit", () => { downloads?.cancel(); clearInterval(timer); foreground?.close?.(); globalShortcut.unregisterAll(); });
   void app.whenReady().then(start).catch(error => { console.error(error); app.quit(); });
 }

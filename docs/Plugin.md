@@ -1,10 +1,10 @@
 # Optional Spider-Man activity overlay
 
-This separate Windows build displays coding activity through the three Spider-Man suits. For the standalone desktop companion with optional model downloads, use `npm run package:win` instead.
+This separate build for Windows, macOS and Linux displays coding activity through the three Spider-Man suits. For the standalone desktop companion with optional model downloads, use `npm run package` instead.
 
 ## Build and connect
 
-From the repository root, run `npm ci`, then `npm run model -- classic miles gwen` and `npm run package:win:plugin`. This separate plugin uses all three suits. The result is `dist/Spider-Companion-Plugin`. Keep that folder together, including the notices.
+From the repository root, run `npm ci`, then `npm run model -- classic miles gwen` and `npm run package:plugin`. This separate plugin uses all three suits. The result is `dist/Spider-Companion-Plugin`. Keep that folder together, including the notices.
 
 From the working project you want to connect, run the following command with the actual path to your bundle.
 
@@ -21,11 +21,11 @@ Choose only the integrations you want. With no arguments the installer selects O
 | `codex` | `.codex/hooks.json` |
 | `claude` | `.claude/settings.local.json` |
 
-Restart the selected tool. To launch the overlay manually, open `SpiderOverlayHost-win32-x64/SpiderOverlayHost.exe`. Use your coding tool’s own controls for approvals, answers and cancellation.
+Restart the selected tool. To launch the overlay manually, open the platform folder and run `SpiderOverlayHost.exe` on Windows, `SpiderOverlayHost.app` on macOS or `./SpiderOverlayHost` on Linux. Keep the Mac app inside the plugin bundle so the scripts can find it. Use your coding tool’s own controls for approvals, answers and cancellation.
 
 To disconnect, remove the generated plugin file or only the hook entries marked **Spider Companion local activity** for that integration. Keep unrelated settings intact.
 
-Use **Ctrl+Alt+Shift+Space** or double-click the Spider Companion tray icon to toggle the overlay. **Alt+Shift+Space** stays available for the standalone desktop app.
+Use **Ctrl+Alt+Shift+Space** or the Spider Companion tray menu to toggle the overlay. **Alt+Shift+Space** stays available for the standalone desktop app.
 
 ## Local data
 

@@ -1,7 +1,7 @@
 {
   "name": "companions",
   "productName": "Companions",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "UNLICENSED",
   "repository": {
@@ -12,7 +12,7 @@
     "node": ">=22.12.0"
   },
   "type": "module",
-  "description": "An offline 3D desktop companion for Windows with animated models and optional coding assistant integrations.",
+  "description": "Animated 3D desktop companions for Windows, macOS and Linux with an offline library and optional coding plugins.",
   "main": "app/companions.mjs",
   "scripts": {
     "build": "esbuild app/renderer/overlay.js --bundle --format=esm --outdir=build --log-level=warning",
@@ -20,15 +20,22 @@
     "attach": "node tools/attach.mjs",
     "starter": "node tools/starter-source.mjs",
     "model": "node tools/get-model.mjs",
-    "test": "node --test",
-    "package:win": "npm run build && node tools/package-app.mjs",
-    "package:win:plugin": "npm run build && node tools/package-app.mjs --plugin"
+    "test": "node --test \"test/*.test.mjs\"",
+    "package": "npm run build && node tools/package-app.mjs",
+    "package:plugin": "npm run package -- --plugin",
+    "package:win": "npm run package -- --platform=win32",
+    "package:win:plugin": "npm run package:win -- --plugin",
+    "package:mac": "npm run package -- --platform=darwin",
+    "package:linux": "npm run package -- --platform=linux",
+    "smoke": "node tools/smoke.mjs",
+    "archive": "node tools/archive.mjs"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
     "electron": "45.6.1",
     "esbuild": "^0.28.1",
     "gsap": "^3.15.1",
+    "playwright-core": "1.66.0",
     "three": "0.187.0"
   },
   "dependencies": {

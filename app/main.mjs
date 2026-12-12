@@ -1,3 +1,4 @@
+import { bindTray, prepareDesktop, prepareOverlay } from "./platform.mjs";
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, net, protocol, screen, Tray } from "electron";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -8,6 +9,7 @@ import { ActivityObserver } from "./activity.mjs";
 import { Cast } from "./cast.mjs";
 import { foregroundDisplay, observeForeground, perch, stepFollower } from "./desktop.mjs";
 
+prepareDesktop(app);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const origin = "spider://companion";
 const modelDir = path.join(root, "models", "spider-man");
@@ -108,6 +110,7 @@ function updateHitTest(pointer) {
 function createActor(slot, position, size) {
   const win = new BrowserWindow({
     ...position, ...size, show: false, frame: false, transparent: true, skipTaskbar: true,
+    ...(process.platform === "darwin" ? { type: "panel" } : {}),
     alwaysOnTop: true, focusable: false, resizable: false, movable: false, hasShadow: false,
     backgroundColor: "#00000000", title: "Spider Companion",
     webPreferences: {
@@ -116,8 +119,7 @@ function createActor(slot, position, size) {
   });
   const actor = { win, ready: false, data: null, travel: null, target: position };
   actors.set(slot, actor);
-  if (slot === "lead") setActorHover(actor, false);
-  else win.setIgnoreMouseEvents(true);
+  prepareOverlay(win);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", event => event.preventDefault());
   win.webContents.once("did-finish-load", () => {
@@ -313,7 +315,7 @@ function showRun(key) {
 function showMenu() {
   menuOpenedAt = performance.now();
   const runs = currentWork.filter(item => item.busy);
-  tray.popUpContextMenu(Menu.buildFromTemplate([
+  const menu = Menu.buildFromTemplate([
     { label: "Say hello", enabled: actors.get("lead")?.data?.phase === "idle", click: () => {
       greetUntil = Date.now() + 1900;
       if (!preferences.visible) updatePreferences({ visible: true });
@@ -359,7 +361,9 @@ function showMenu() {
     })) },
     { type: "separator" },
     { label: "Quit Spidey", click: () => app.quit() },
-  ]), screen.getCursorScreenPoint());
+  ]);
+  if (process.platform === "linux") menu.popup({ window: actors.get("lead")?.win });
+  else tray.popUpContextMenu(menu, screen.getCursorScreenPoint());
 }
 
 function toggle() {
@@ -394,7 +398,7 @@ if ((!standalone && !renderer.hasRendererClients(inbox)) || !app.requestSingleIn
     clearInterval(timer);
     clearInterval(hitTestTimer);
     for (const actor of actors.values()) clearInterval(actor.travel);
-    globalShortcut.unregisterAll();
+    foreground?.close?.(); globalShortcut.unregisterAll();
   });
   void app.whenReady().then(() => {
     loadPreferences();
@@ -406,13 +410,17 @@ if ((!standalone && !renderer.hasRendererClients(inbox)) || !app.requestSingleIn
         ? net.fetch(pathToFileURL(path.join(root, file)).href)
         : new Response("Unavailable", { status: 404 });
     });
-    foreground = observeForeground();
+    foreground = observeForeground(screen);
     tray = new Tray(nativeImage.createFromPath(path.join(modelDir, "tray.png"))
       .resize({ width: 24, height: 24 }));
+    bindTray(tray, Menu, showMenu, [
+      { label: "Spider Companion controls…", click: showMenu },
+      { label: "Show / hide characters", click: toggle },
+      { label: "Quit Spidey", click: () => app.quit() },
+    ]);
     tray.on("double-click", toggle);
-    tray.on("right-click", showMenu);
     if (!globalShortcut.register(shortcut, toggle)) {
-      console.warn("Visibility shortcut unavailable. Double-click the Spider Companion tray icon.");
+      console.warn("Visibility shortcut unavailable. Use the Spider Companion tray menu.");
     }
     for (const event of ["display-added", "display-removed", "display-metrics-changed"]) {
       screen.on(event, () => { forcePosition = true; });

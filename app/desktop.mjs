@@ -1,8 +1,12 @@
-import koffi from "koffi";
+import { createRequire } from "node:module";
+import { macForeground, x11Foreground } from "./native-window.mjs";
+
+const require = createRequire(import.meta.url);
 
 export function observeTaskbars(screen) {
   if (process.platform !== "win32") return () => [];
   try {
+    const koffi = require("koffi");
     const user = koffi.load("user32.dll");
     const rectType = koffi.struct({ left: "int32", top: "int32", right: "int32", bottom: "int32" });
     const find = user.func("__stdcall", "FindWindowExW", "void *", ["void *", "void *", "str16", "str16"]);
@@ -26,9 +30,12 @@ export function observeTaskbars(screen) {
   }
 }
 
-export function observeForeground() {
-  if (process.platform !== "win32") return () => null;
+export function observeForeground(screen) {
   try {
+    const koffi = require("koffi");
+    if (process.platform === "darwin") return macForeground(koffi);
+    if (process.platform === "linux") return x11Foreground(koffi, screen);
+    if (process.platform !== "win32") return () => null;
     const user = koffi.load("user32.dll");
     const rectType = koffi.struct({ left: "int32", top: "int32", right: "int32", bottom: "int32" });
     const foreground = user.func("__stdcall", "GetForegroundWindow", "void *", []);
@@ -59,7 +66,8 @@ export function observeForeground() {
       return () => read(handle);
     };
     return observe;
-  } catch {
+  } catch (error) {
+    console.warn("Window tracking unavailable:", error.message);
     return () => null;
   }
 }
@@ -79,7 +87,8 @@ export function foregroundDisplay(screen, physicalWindow, pointer) {
   let bestArea = 0;
   if (physicalWindow) {
     for (const display of screen.getAllDisplays()) {
-      const physicalDisplay = screen.dipToScreenRect(null, display.bounds);
+      // Only Win32 reports physical rectangles. The other observers return points.
+      const physicalDisplay = screen.dipToScreenRect?.(null, display.bounds) ?? display.bounds;
       const visible = overlap(physicalWindow, physicalDisplay);
       const area = visible.width * visible.height;
       if (area <= bestArea) continue;
@@ -88,7 +97,7 @@ export function foregroundDisplay(screen, physicalWindow, pointer) {
     }
   }
   if (best) {
-    const foreground = screen.screenToDipRect(null, best.visible);
+    const foreground = screen.screenToDipRect?.(null, best.visible) ?? best.visible;
     if (foreground.width >= 170 && foreground.height >= 120) return { display: best.display, foreground };
   }
   return { display: screen.getDisplayNearestPoint(pointer), foreground: null };

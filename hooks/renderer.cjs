@@ -5,12 +5,16 @@ const path = require("node:path");
 const bridge = require("./bridge.cjs");
 
 const leaseName = /^[a-f0-9-]{36}\.lease$/;
-const windowsEnvironment = new Set([
+const rendererEnvironment = new Set([
+  "HOME", "USER", "LANG", "TMPDIR", "DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
+  "XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP",
+  "WAYLAND_DISPLAY", "PULSE_SERVER", "LC_ALL", "LC_CTYPE",
   "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "WINDIR", "PATH", "PATHEXT", "TEMP", "TMP", "USERPROFILE",
   "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA", "COMSPEC", "PROCESSOR_ARCHITECTURE",
 ]);
 const leases = folder => path.join(folder, "plugins");
-const pluginRoot = path.join(__dirname, "..", "dist", "Spider-Companion-Plugin", "SpiderOverlayHost-win32-x64");
+const pluginRoot = path.join(__dirname, "..", "dist", "Spider-Companion-Plugin",
+  "SpiderOverlayHost-" + process.platform + "-" + process.arch);
 
 function hasRendererClients(folder = bridge.inbox(), now = Date.now()) {
   const directory = leases(folder);
@@ -31,10 +35,11 @@ function hasRendererClients(folder = bridge.inbox(), now = Date.now()) {
 }
 
 function useRenderer() {
-  if (process.platform !== "win32") return () => {};
+  const name = process.platform === "win32" ? "SpiderOverlayHost.exe" : "SpiderOverlayHost";
+  const mac = process.platform === "darwin";
   const executable = [
-    path.resolve(__dirname, "../../../SpiderOverlayHost.exe"),
-    path.join(pluginRoot, "SpiderOverlayHost.exe"),
+    path.resolve(__dirname, mac ? "../../../MacOS" : "../../..", name),
+    mac ? path.join(pluginRoot, name + ".app", "Contents", "MacOS", name) : path.join(pluginRoot, name),
   ].find(candidate => existsSync(candidate));
   if (!executable) return () => {};
   const folder = bridge.inbox();
@@ -47,7 +52,7 @@ function useRenderer() {
   pulse();
   const heartbeat = setInterval(pulse, bridge.connectionInterval);
   heartbeat.unref();
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => windowsEnvironment.has(key.toUpperCase())));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => rendererEnvironment.has(key.toUpperCase())));
   const renderer = spawn(executable, ["--user-data-dir=" + path.join(path.dirname(folder), "overlay-profile")], {
     env: { ...env, SPIDER_COMPANION_INBOX: folder, SPIDER_COMPANION_MANAGED: "1" },
     windowsHide: true, detached: true, stdio: "ignore",

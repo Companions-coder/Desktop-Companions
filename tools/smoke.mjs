@@ -1,0 +1,56 @@
+// Exercise the packaged app with a fresh profile. No user preferences or caches are shared.
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { _electron as electron } from "playwright-core";
+
+const { platform, arch } = process;
+const dist = path.resolve(process.env.COMPANIONS_DIST || "dist/Companions");
+const runtime = path.join(dist, "Companions-" + platform + "-" + arch);
+const mac = path.join(runtime, "Companions.app/Contents");
+const executablePath = platform === "darwin" ? path.join(mac, "MacOS/Companions")
+  : path.join(runtime, platform === "win32" ? "Companions.exe" : "Companions");
+const resources = platform === "darwin" ? path.join(mac, "Resources") : path.join(runtime, "resources");
+const models = path.join(resources, "app/models");
+assert.deepEqual(readdirSync(models, { recursive: true }).filter(file => file.endsWith(".glb")),
+  [path.join("bal-ganesh", "bal-ganesh.glb")]);
+for (const file of ["LICENSE", "NOTICE.md", "README.md", "licenses/electron.txt", "licenses/three.txt",
+  "licenses/koffi.txt", "licenses/GSAP.txt"]) assert.ok(readFileSync(path.join(dist, file)).length);
+
+const profile = mkdtempSync(path.join(os.tmpdir(), "companions-smoke-"));
+let instance;
+try {
+  const args = ["--user-data-dir=" + profile, "--library"];
+  if (process.env.CI) args.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
+  instance = await electron.launch({ executablePath, args, timeout: 60000 });
+  instance.process().stderr.on("data", message => console.log(message.toString().slice(0, 500)));
+  const overlay = await instance.firstWindow({ timeout: 45000 });
+  overlay.on("pageerror", error => console.error(error.message));
+  overlay.on("console", message => { if (message.type() === "error") console.error(message.text()); });
+  await overlay.locator('#view[data-model="bal-ganesh"][data-animation]').waitFor({ timeout: 45000 });
+  assert.equal(await overlay.locator("#fallback").isVisible(), false);
+  const started = await instance.evaluate(({ app, BrowserWindow, screen }) => {
+    const window = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().startsWith("spider:"));
+    return { profile: app.getPath("userData"), visible: window.isVisible(), top: window.isAlwaysOnTop(),
+      size: window.getSize(), cursor: screen.getCursorScreenPoint() };
+  });
+  assert.equal(path.resolve(started.profile), profile);
+  assert.ok(started.visible && started.top && started.size.every(n => n > 0));
+  assert.ok(Number.isFinite(started.cursor.x));
+  console.log("Overlay ready", platform, arch, started.size);
+  const library = instance.windows().find(page => page !== overlay) ?? await instance.waitForEvent("window");
+  await library.locator('[data-id="bal-ganesh"] button').waitFor();
+  assert.equal(await library.locator('[data-filter="installed"] span').textContent(), "1");
+  const eve = library.locator('[data-id="eve"] button');
+  await eve.click();
+  await eve.filter({ hasText: /^Use$/ }).waitFor({ timeout: 60000 });
+  await eve.click();
+  await overlay.locator('#view[data-model="eve"]').waitFor();
+  await library.locator('[data-id="bal-ganesh"] button').click();
+  await overlay.locator('#view[data-model="bal-ganesh"]').waitFor();
+  console.log("Library downloaded EVE, switched and returned to Bal Ganesh");
+} finally {
+  try { await instance?.close(); }
+  finally { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
+}

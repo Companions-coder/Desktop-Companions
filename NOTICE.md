@@ -1,6 +1,8 @@
-# Companions · Credits and rights
+# Desktop Companions · Credits and rights
 
-Companions is an independent Windows desktop companion. **All rights to the characters and their designs remain with their respective owners.** This project has no official connection to the studios, publishers or other rights holders listed here.
+Copyright © 2026 Desktop Companions contributors. All rights reserved in the contributors’ original work.
+
+Desktop Companions is an independent fan project for Windows, macOS and Linux. **All rights to the characters and their designs remain with their respective owners.** This project has no official connection to the studios, publishers or other rights holders listed here.
 
 ## Character credits
 
@@ -34,6 +36,8 @@ These attributions preserve the terms recorded for the earlier models. They do n
 
 ## Software
 
-The application uses [Electron](https://github.com/electron/electron/blob/main/LICENSE), [Three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) and [Koffi](https://koffi.dev/) under their MIT licenses. Koffi provides the native Windows bindings. The renderer also uses GSAP, copyright 2008–2026 GreenSock, all rights reserved, under the [GSAP Standard License](https://gsap.com/standard-license/).
+The application uses [Electron](https://github.com/electron/electron/blob/main/LICENSE), [Three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) and [Koffi](https://koffi.dev/) under their MIT licenses. Koffi provides native bindings for Win32, Core Graphics and X11 window geometry. The renderer also uses GSAP, copyright 2008–2026 GreenSock, all rights reserved, under the [GSAP Standard License](https://gsap.com/standard-license/).
 
-The Windows bundles include the Electron, Three.js and Koffi license texts in the `licenses` folder. Electron also ships its own license and Chromium’s third-party notices beside the executable. Keep those notices with the software. Build tools and other dependencies retain their individual terms.
+Desktop packages include the Electron, Three.js and Koffi license texts and a GSAP license reference in `licenses/`. On macOS the app also includes a copy in `Contents/Resources/licenses/`. Keep the software notices and Electron’s Chromium credits with the application. Development and test dependencies retain their individual terms.
+
+Windows is a trademark of Microsoft. Apple and macOS are trademarks of Apple Inc. Linux is a registered trademark of Linus Torvalds. Platform names describe compatibility. No endorsement is implied.

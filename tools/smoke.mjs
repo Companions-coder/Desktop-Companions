@@ -24,7 +24,8 @@ let instance;
 try {
   const args = ["--user-data-dir=" + profile, "--library"];
   if (process.env.CI && platform !== "darwin") args.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
-  instance = await electron.launch({ executablePath, args, timeout: 60000 });
+  // First launch can include Rosetta translation of the Electron framework.
+  instance = await electron.launch({ executablePath, args, timeout: 180000 });
   instance.process().stderr.on("data", message => console.log(message.toString().slice(0, 500)));
   const overlay = await instance.firstWindow({ timeout: 45000 });
   overlay.on("pageerror", error => console.error(error.message));

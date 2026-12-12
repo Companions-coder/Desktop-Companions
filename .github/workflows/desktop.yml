@@ -48,6 +48,8 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1440x960x24" sh -c 'openbox & exec npm run smoke'
       - if: runner.os != 'Linux'
         name: Launch packaged app
+        env:
+          DEBUG: pw:browser
         run: npm run smoke
       - run: npm run archive
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

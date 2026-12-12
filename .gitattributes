@@ -14,3 +14,5 @@
 *.webp binary
 *.ico binary
 *.css text eol=lf
+*.yml text eol=lf
+LICENSE text eol=lf

@@ -1,12 +1,12 @@
 # Desktop Companions
 
-Extract the archive for your operating system and architecture. Keep the support files and notices together. You can run the packaged app without Node.js, Blender, coding plugins or a sign-in.
+Choose a build for your system and extract the archive. A graphical desktop and WebGL 2 are required. Keep the support files and notices together. You can run the packaged app without Node.js, Blender, coding plugins or a sign-in.
 
 | System | Start the app |
 | --- | --- |
 | Windows | Open `Companions-win32-x64/Companions.exe`. |
 | macOS | Choose arm64 for Apple silicon or x64 for Intel. Inside the platform folder, move `Companions.app` to Applications and open it. Look in the menu bar for the astronaut. |
-| Linux | Extract the tarball with `tar -xzf`. Open the platform folder and run `./Companions` from a graphical X11 session or a Wayland session with XWayland. |
+| Linux | Use `tar -xzf Desktop-Companions-Linux-x64.tar.gz` (replace `x64` with `arm64` on ARM). Open the platform folder and run `./Companions` from a graphical X11 session or a Wayland session with XWayland. |
 
 Windows builds are unsigned. macOS builds have an ad hoc signature and are not notarized. Your operating system may block the download. Follow your device’s software policies. A source build is also available.
 
@@ -23,7 +23,7 @@ Bal Ganesh is the default and comes with the app. Click the character or tray ic
 
 Closing the library lets downloads continue in the background. The character on your desktop stays active while you collect others. For a shortcut, **Choose companion** in the tray lets you download and switch in one step.
 
-The app requests only the chosen models from GitHub. It verifies each file’s size and SHA-256 hash before saving it in your local profile.
+The app requests only the chosen models from GitHub. The catalog uses versioned links, so a model can come from an earlier release. It verifies each file’s size and SHA-256 hash before saving it in your local profile.
 
 | System | Default model directory |
 | --- | --- |

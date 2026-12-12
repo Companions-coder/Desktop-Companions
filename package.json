@@ -20,7 +20,7 @@
     "attach": "node tools/attach.mjs",
     "starter": "node tools/starter-source.mjs",
     "model": "node tools/get-model.mjs",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.mjs\"",
     "package": "npm run build && node tools/package-app.mjs",
     "package:plugin": "npm run package -- --plugin",
     "package:win": "npm run package -- --platform=win32",

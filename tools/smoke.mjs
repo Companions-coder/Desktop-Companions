@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from "no
 import os from "node:os";
 import path from "node:path";
 import { _electron as electron } from "playwright-core";
-import { observeForeground } from "../app/desktop.mjs";
+import { pathToFileURL } from "node:url";
 
 const { platform, arch } = process;
 const dist = path.resolve(process.env.COMPANIONS_DIST || "dist/Companions");
@@ -31,6 +31,10 @@ try {
   overlay.on("console", message => { if (message.type() === "error") console.error(message.text()); });
   await overlay.locator('#view[data-model="bal-ganesh"][data-animation]').waitFor({ timeout: 45000 });
   assert.equal(await overlay.locator("#fallback").isVisible(), false);
+  assert.equal(await overlay.locator("#view").evaluate(canvas => {
+    const gl = canvas.getContext("webgl2");
+    return Boolean(gl && !gl.isContextLost() && gl.drawingBufferWidth && gl.drawingBufferHeight);
+  }), true);
   const started = await instance.evaluate(({ app, BrowserWindow, screen }) => {
     const window = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().startsWith("spider:"));
     return { profile: app.getPath("userData"), visible: window.isVisible(), top: window.isAlwaysOnTop(),
@@ -45,6 +49,8 @@ try {
   assert.equal(await library.locator('[data-filter="installed"] span').textContent(), "1");
   // Hosted displays may have no foreground owner. Still exercise the native
   // observer, including lookup by a captured window ID and safe disconnection.
+  const entry = pathToFileURL(path.join(resources, "app/app/desktop.mjs"));
+  const { observeForeground } = await import(entry.href);
   const observe = observeForeground({ screenToDipPoint: point => point });
   try {
     assert.equal(typeof observe.capture, "function", "Native window observer could not initialize");
@@ -57,6 +63,8 @@ try {
   }
   const eve = library.locator('[data-id="eve"] button');
   await eve.click();
+  await eve.filter({ hasText: /Use|Retry/ }).waitFor({ timeout: 60000 });
+  if ((await eve.textContent()).includes("Retry")) await eve.click();
   await eve.filter({ hasText: /^\s*Use\s*$/ }).waitFor({ timeout: 60000 });
   await eve.click();
   await overlay.locator('#view[data-model="eve"]').waitFor();

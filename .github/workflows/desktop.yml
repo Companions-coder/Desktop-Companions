@@ -19,11 +19,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows-x64, host: windows-2025 }
-          - { name: macOS-arm64, host: macos-15 }
-          - { name: macOS-x64, host: macos-15-intel }
-          - { name: Linux-x64, host: ubuntu-22.04 }
-          - { name: Linux-arm64, host: ubuntu-22.04-arm }
+          - { name: Windows-x64, host: windows-2025, arch: x64 }
+          - { name: macOS-arm64, host: macos-15, arch: arm64 }
+          # Intel hosted VMs have no WebGL device. Build and launch the x64
+          # binaries under Rosetta on a Mac that exposes graphics acceleration.
+          - { name: macOS-x64, host: macos-15, arch: x64 }
+          - { name: Linux-x64, host: ubuntu-22.04, arch: x64 }
+          - { name: Linux-arm64, host: ubuntu-22.04-arm, arch: arm64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +33,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          architecture: ${{ matrix.arch }}
           cache: npm
       - if: runner.os == 'Linux'
         name: Prepare X11 display

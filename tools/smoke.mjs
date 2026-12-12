@@ -24,10 +24,6 @@ let instance;
 try {
   const args = ["--user-data-dir=" + profile, "--library"];
   if (process.env.CI && platform !== "darwin") args.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
-  // Intel Mac runners expose OpenGL without a Metal device.
-  if (process.env.CI && platform === "darwin" && arch === "x64") {
-    args.push("--use-gl=angle", "--use-angle=gl", "--ignore-gpu-blocklist");
-  }
   instance = await electron.launch({ executablePath, args, timeout: 60000 });
   instance.process().stderr.on("data", message => console.log(message.toString().slice(0, 500)));
   const overlay = await instance.firstWindow({ timeout: 45000 });

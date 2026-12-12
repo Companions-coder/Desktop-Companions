@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from "no
 import os from "node:os";
 import path from "node:path";
 import { _electron as electron } from "playwright-core";
+import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 const { platform, arch } = process;
@@ -27,10 +28,22 @@ try {
   // First launch can include Rosetta translation of the Electron framework.
   instance = await electron.launch({ executablePath, args, timeout: 180000 });
   instance.process().stderr.on("data", message => console.log(message.toString().slice(0, 500)));
-  const overlay = await instance.firstWindow({ timeout: 45000 });
+  // Loading the library can race with the overlay during the initial launch.
+  async function findWindow(url) {
+    const deadline = Date.now() + 150000;
+    while (Date.now() < deadline) {
+      const page = instance.windows().find(page => page.url().endsWith(url));
+      if (page) return page;
+      await delay(200);
+    }
+    throw new Error("Missing " + url + " in " + instance.windows().map(page => page.url()).join(", "));
+  }
+  const overlay = await findWindow("/overlay.html");
+  console.log("Overlay loaded", overlay.url());
   overlay.on("pageerror", error => console.error(error.message));
   overlay.on("console", message => { if (message.type() === "error") console.error(message.text()); });
-  await overlay.locator('#view[data-model="bal-ganesh"][data-animation]').waitFor({ timeout: 45000 });
+  await overlay.locator('#view[data-model="bal-ganesh"][data-animation], #fallback:not([hidden])')
+    .first().waitFor({ timeout: 150000 });
   assert.equal(await overlay.locator("#fallback").isVisible(), false);
   assert.equal(await overlay.locator("#view").evaluate(canvas => {
     const gl = canvas.getContext("webgl2");
@@ -45,7 +58,7 @@ try {
   assert.ok(started.visible && started.top && started.size.every(n => n > 0));
   assert.ok(Number.isFinite(started.cursor.x));
   console.log("Overlay ready", platform, arch, started.size);
-  const library = instance.windows().find(page => page !== overlay) ?? await instance.waitForEvent("window");
+  const library = await findWindow("/library/index.html");
   await library.locator('[data-id="bal-ganesh"] button').waitFor();
   assert.equal(await library.locator('[data-filter="installed"] span').textContent(), "1");
   // Hosted displays may have no foreground owner. Still exercise the native
